@@ -1,5 +1,6 @@
 'use client'
-import { useCallback, useEffect, useState } from 'react'
+
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createClientComponentClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -7,6 +8,7 @@ import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { VoiceInput } from '@/components/ui/voice-input'
+import { Search, X, ChevronDown } from 'lucide-react'
 import type { PersonCategory, Company } from '@/lib/types'
 import { categoryLabel } from '@/lib/categories'
 
@@ -22,15 +24,41 @@ const CATEGORIES: { value: PersonCategory; label: string }[] = [
   { value: 'other', label: 'Other' },
 ]
 
+type PersonRow = {
+  id: string
+  full_name: string
+  given_name?: string
+  family_name?: string
+  person_category: string
+  identification_number?: string
+  company?: string
+}
+
+type VehicleRow = {
+  id: string
+  plate_number: string
+  manufacturer: string
+  model: string
+  color: string
+}
+
 export default function RegisterEntryPage() {
   const [companies, setCompanies] = useState<Company[]>([])
-  const [persons, setPersons] = useState<{ id: string; full_name: string; given_name?: string; family_name?: string; person_category: string; identification_number?: string; company?: string }[]>([])
-  const [vehicles, setVehicles] = useState<{ id: string; plate_number: string; manufacturer: string; model: string; color: string }[]>([])
+  const [persons, setPersons] = useState<PersonRow[]>([])
+  const [vehicles, setVehicles] = useState<VehicleRow[]>([])
   const [loadingPersons, setLoadingPersons] = useState(true)
-  const [selectedPerson, setSelectedPerson] = useState<{ id: string; full_name: string; person_category: string; company?: string } | null>(null)
-  const [form, setForm] = useState({ fullName: '', category: 'guest' as PersonCategory, notes: '', plateNumber: '', manufacturer: '', model: '', color: '' })
+  const [selectedPerson, setSelectedPerson] = useState<PersonRow | null>(null)
+  const [form, setForm] = useState({
+    fullName: '',
+    category: 'guest' as PersonCategory,
+    notes: '',
+    plateNumber: '',
+    manufacturer: '',
+    model: '',
+    color: '',
+  })
   const [loading, setLoading] = useState(false)
-  const [foundPerson, setFoundPerson] = useState<{ id: string; full_name: string; given_name?: string; family_name?: string; person_category: string; identification_number?: string; company?: string } | null>(null)
+  const [foundPerson, setFoundPerson] = useState<PersonRow | null>(null)
   const [loadingPerson, setLoadingPerson] = useState(false)
   const [message, setMessage] = useState('')
   const [newPersonFullname, setNewPersonFullname] = useState('')
@@ -38,7 +66,17 @@ export default function RegisterEntryPage() {
   const [newPersonCompany, setNewPersonCompany] = useState('')
   const [newPersonSuccess, setNewPersonSuccess] = useState('')
   const [newPersonError, setNewPersonError] = useState('')
-  const [vehicleForm, setVehicleForm] = useState({ plateNumber: '', manufacturer: '', model: '', color: '' })
+  const [vehicleForm, setVehicleForm] = useState({
+    plateNumber: '',
+    manufacturer: '',
+    model: '',
+    color: '',
+  })
+  const [searchQuery, setSearchQuery] = useState('')
+  const [showSearchResults, setShowSearchResults] = useState(false)
+  const [filteredPersons, setFilteredPersons] = useState<PersonRow[]>([])
+  const resultsRef = useRef<HTMLDivElement>(null)
+
   const router = useRouter()
   const supabase = createClientComponentClient()
 
@@ -53,68 +91,80 @@ export default function RegisterEntryPage() {
     setLoadingPersons(false)
   }, [supabase])
 
-  /* eslint-disable react-hooks/set-state-in-effect */
   useEffect(() => {
     fetchCompanies()
     fetchPersons()
   }, [fetchCompanies, fetchPersons])
-  /* eslint-enable react-hooks/set-state-in-effect */
 
+  // Filter persons as user types in search
   useEffect(() => {
-    const timer = setTimeout(async () => {
-      if (form.fullName.trim().length < 2) {
-        setFoundPerson(null)
-        setVehicles([])
-        return
-      }
-      setLoadingPerson(true)
-      try {
-        const { data, error } = await supabase
-          .from('persons')
-          .select('id, full_name, given_name, family_name, person_category, identification_number, company')
-          .ilike('full_name', `%${form.fullName.trim()}%`)
-          .limit(5)
+    if (!searchQuery.trim()) {
+      setFilteredPersons([])
+      setShowSearchResults(false)
+      return
+    }
+    const q = searchQuery.trim().toLowerCase()
+    const matches = persons.filter(p =>
+      p.full_name.toLowerCase().includes(q) ||
+      (p.given_name?.toLowerCase().includes(q) ?? false) ||
+      (p.family_name?.toLowerCase().includes(q) ?? false) ||
+      p.person_category.toLowerCase().includes(q)
+    ).slice(0, 8)
+    setFilteredPersons(matches)
+    setShowSearchResults(matches.length > 0)
+  }, [searchQuery, persons])
 
-        if (error) {
-          console.error('Auto-search error:', error)
-          setFoundPerson(null)
-          setVehicles([])
-        } else if (data && data.length > 0) {
-          const found = data[0]
-          setFoundPerson(found)
-          const { data: personVehicles } = await supabase.from('vehicles').select('*').eq('person_id', found.id)
-          const vehicleList = personVehicles || []
-          setVehicles(vehicleList)
-          const autoVehicle = vehicleList[0]
-          if (autoVehicle) {
-            setVehicleForm({
-              plateNumber: autoVehicle.plate_number || '',
-              manufacturer: autoVehicle.manufacturer || '',
-              model: autoVehicle.model || '',
-              color: autoVehicle.color || '',
-            })
-          }
-          setForm(prev => (
-            prev.fullName === found.full_name && prev.category === found.person_category
-              ? prev
-              : { ...prev, fullName: found.full_name, category: found.person_category as PersonCategory }
-          ))
-          setMessage('Person found - auto-filled')
-        } else {
-          setFoundPerson(null)
-          setVehicles([])
-          setMessage('')
-        }
-      } catch {
-        setFoundPerson(null)
-        setVehicles([])
-        setMessage('')
-      } finally {
-        setLoadingPerson(false)
+  // Click outside to close search results
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (resultsRef.current && !resultsRef.current.contains(e.target as Node)) {
+        setShowSearchResults(false)
       }
-    }, 400)
-    return () => clearTimeout(timer)
-  }, [form.fullName, supabase]) // eslint-disable-line react-hooks/exhaustive-deps
+    }
+    document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [])
+
+  const selectPersonFromSearch = (person: PersonRow) => {
+    setSelectedPerson(person)
+    setFoundPerson(person)
+    setSearchQuery(person.full_name)
+    setShowSearchResults(false)
+    setForm(prev => ({
+      ...prev,
+      fullName: person.full_name,
+      category: person.person_category as PersonCategory,
+    }))
+    setMessage('Person found - auto-filled')
+    supabase
+      .from('vehicles')
+      .select('*')
+      .eq('person_id', person.id)
+      .then(({ data }) => {
+        const list = data || []
+        setVehicles(list)
+        const v = list[0]
+        if (v) {
+          setVehicleForm({
+            plateNumber: v.plate_number || '',
+            manufacturer: v.manufacturer || '',
+            model: v.model || '',
+            color: v.color || '',
+          })
+        }
+      })
+  }
+
+  const clearSearch = () => {
+    setSearchQuery('')
+    setFilteredPersons([])
+    setShowSearchResults(false)
+    setSelectedPerson(null)
+    setFoundPerson(null)
+    setVehicles([])
+    setForm({ fullName: '', category: 'guest', notes: '', plateNumber: '', manufacturer: '', model: '', color: '' })
+    setMessage('')
+  }
 
   const handleCreateNewPerson = async () => {
     if (!newPersonFullname.trim()) return
@@ -166,6 +216,7 @@ export default function RegisterEntryPage() {
         fullName: newPerson.full_name,
         category: newPerson.person_category,
       }))
+      setSearchQuery(newPerson.full_name)
       setNewPersonSuccess(vehicleCreated ? 'Created ' + newPerson.full_name + ' + vehicle' : 'Created ' + newPerson.full_name)
       setNewPersonFullname('')
       setNewPersonCategory('employee')
@@ -238,6 +289,7 @@ export default function RegisterEntryPage() {
       setSelectedPerson(null)
       setVehicles([])
       setFoundPerson(null)
+      setSearchQuery('')
       setTimeout(() => router.push('/live-gate'), 1000)
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Error registering entry'
@@ -246,6 +298,7 @@ export default function RegisterEntryPage() {
       setLoading(false)
     }
   }
+
   return (
     <div className="w-full">
       <div className="mb-6">
@@ -257,6 +310,64 @@ export default function RegisterEntryPage() {
         <CardHeader><CardTitle>Visitor Information</CardTitle></CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
+            {/* Search by name */}
+            <div className="relative">
+              <label className="block text-sm font-medium text-slate-300 mb-1">Search Person by Name</label>
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
+                <Input
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  onFocus={() => searchQuery.trim() && setShowSearchResults(true)}
+                  placeholder="Type name to search and auto-fill..."
+                  className="pl-10 pr-10"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    onClick={clearSearch}
+                    aria-label="Clear search"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                )}
+              </div>
+              {showSearchResults && filteredPersons.length > 0 && (
+                <div
+                  ref={resultsRef}
+                  className="absolute z-20 w-full mt-1 rounded-xl border border-white/[0.08] bg-slate-900/95 backdrop-blur-xl shadow-xl overflow-hidden"
+                >
+                  {filteredPersons.map(p => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      className="w-full px-4 py-3 text-left hover:bg-white/[0.05] transition-colors flex items-center justify-between border-b border-white/[0.04] last:border-0"
+                      onClick={() => selectPersonFromSearch(p)}
+                    >
+                      <div>
+                        <p className="text-sm font-medium text-white">{p.full_name}</p>
+                        <p className="text-xs text-slate-400">{categoryLabel(p.person_category)}</p>
+                      </div>
+                      <ChevronDown className="w-4 h-4 text-slate-500" />
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* OR divider */}
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-white/[0.06]" />
+              </div>
+              <div className="relative flex justify-center text-xs uppercase tracking-wider text-slate-500">
+                <span className="bg-slate-900/50 backdrop-blur-sm px-3 py-1">or select from list</span>
+              </div>
+            </div>
+
+            {/* Select Person dropdown */}
             <div>
               <label className="block text-sm font-medium text-slate-300 mb-1">Select Person *</label>
               <Select
@@ -265,6 +376,8 @@ export default function RegisterEntryPage() {
                   const person = persons.find(p => p.id === e.target.value)
                   if (person) {
                     setSelectedPerson(person)
+                    setFoundPerson(person)
+                    setSearchQuery(person.full_name)
                     setForm(prev => ({
                       ...prev,
                       fullName: person.full_name,
@@ -394,13 +507,13 @@ export default function RegisterEntryPage() {
               </div>
             )}
 
-            {message && <p className={`text-sm ${message.includes('✓') || message.includes('successfully') ? 'text-emerald-400' : 'text-red-400'}`}>{message}</p>}
+            {message && <p className={`text-sm ${message.includes('✓') || message.includes('successfully') || message.includes('Created') || message.includes('found') ? 'text-emerald-400' : 'text-red-400'}`}>{message}</p>}
 
             <div className="flex flex-col sm:flex-row gap-3">
               <Button type="submit" className="flex-1 bg-cyan-600 hover:bg-cyan-700 h-12" disabled={loading}>
                 {loading ? 'Registering...' : 'Register Entry'}
               </Button>
-              <Button type="button" variant="outline" className="sm:w-32 h-12" onClick={() => setForm({ fullName: '', category: 'guest', notes: '', plateNumber: '', manufacturer: '', model: '', color: '' })}>
+              <Button type="button" variant="outline" className="sm:w-32 h-12" onClick={clearSearch}>
                 Clear
               </Button>
             </div>
