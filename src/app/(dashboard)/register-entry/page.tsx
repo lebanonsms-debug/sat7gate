@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createClientComponentClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -78,23 +78,23 @@ export default function RegisterEntryPage() {
   const resultsRef = useRef<HTMLDivElement>(null)
 
   const router = useRouter()
-  const supabase = createClientComponentClient()
+  const supabase = useMemo(() => createClientComponentClient(), [])
 
   const fetchCompanies = useCallback(async () => {
-    const { data } = await supabase.from('companies').select('*').eq('active', true)
-    setCompanies(data || [])
+    const { data: companyData } = await supabase.from('companies').select('*').eq('active', true)
+    setCompanies(companyData || [])
   }, [supabase])
 
   const fetchPersons = useCallback(async () => {
-    const { data } = await supabase.from('persons').select('id, full_name, given_name, family_name, person_category, identification_number, company').order('full_name')
-    setPersons(data || [])
+    const { data: personData } = await supabase.from('persons').select('id, full_name, given_name, family_name, person_category, identification_number, company').order('full_name')
+    setPersons(personData || [])
     setLoadingPersons(false)
   }, [supabase])
 
   useEffect(() => {
     fetchCompanies()
     fetchPersons()
-  }, [fetchCompanies, fetchPersons])
+  }, [])  // run once on mount
 
   // Filter persons as user types in search
   useEffect(() => {
