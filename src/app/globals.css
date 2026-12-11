@@ -1,6 +1,6 @@
 @import "tailwindcss";
-@source "../app/**/*.tsx";
-@source "../components/**/*.tsx";
+@source "../../app/**/*.tsx";
+@source "../../components/**/*.tsx";
 
 @theme inline {
   --color-background: #070b15;
