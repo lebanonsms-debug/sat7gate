@@ -337,7 +337,7 @@ export default function RegisterEntryPage() {
               {showSearchResults && filteredPersons.length > 0 && (
                 <div
                   ref={resultsRef}
-                  className="absolute z-20 w-full mt-1 rounded-xl border border-white/[0.08] bg-slate-900/95 backdrop-blur-xl shadow-xl overflow-hidden"
+                  className="absolute z-20 w-full mt-1 rounded-xl border border-white/10 bg-slate-950/95 backdrop-blur-xl shadow-xl overflow-hidden"
                 >
                   {filteredPersons.map(p => (
                     <button
