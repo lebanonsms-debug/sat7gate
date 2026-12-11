@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { createClientComponentClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
@@ -75,26 +75,27 @@ export default function RegisterEntryPage() {
   const [searchQuery, setSearchQuery] = useState('')
   const [showSearchResults, setShowSearchResults] = useState(false)
   const [filteredPersons, setFilteredPersons] = useState<PersonRow[]>([])
+  const searchInputRef = useRef<HTMLInputElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
 
   const router = useRouter()
-  const supabase = useMemo(() => createClientComponentClient(), [])
+  const supabase = createClientComponentClient()
 
   const fetchCompanies = useCallback(async () => {
-    const { data: companyData } = await supabase.from('companies').select('*').eq('active', true)
-    setCompanies(companyData || [])
+    const { data } = await supabase.from('companies').select('*').eq('active', true)
+    setCompanies(data || [])
   }, [supabase])
 
   const fetchPersons = useCallback(async () => {
-    const { data: personData } = await supabase.from('persons').select('id, full_name, given_name, family_name, person_category, identification_number, company').order('full_name')
-    setPersons(personData || [])
+    const { data } = await supabase.from('persons').select('id, full_name, given_name, family_name, person_category, identification_number, company').order('full_name')
+    setPersons(data || [])
     setLoadingPersons(false)
   }, [supabase])
 
   useEffect(() => {
     fetchCompanies()
     fetchPersons()
-  }, [])  // run once on mount
+  }, [fetchCompanies, fetchPersons])
 
   // Filter persons as user types in search
   useEffect(() => {
@@ -117,7 +118,8 @@ export default function RegisterEntryPage() {
   // Click outside to close search results
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (resultsRef.current && !resultsRef.current.contains(e.target as Node)) {
+      if (searchInputRef.current && !searchInputRef.current.contains(e.target as Node) &&
+          resultsRef.current && !resultsRef.current.contains(e.target as Node)) {
         setShowSearchResults(false)
       }
     }
@@ -337,7 +339,7 @@ export default function RegisterEntryPage() {
               {showSearchResults && filteredPersons.length > 0 && (
                 <div
                   ref={resultsRef}
-                  className="absolute z-20 w-full mt-1 rounded-xl border border-slate-700 bg-slate-950 backdrop-blur-xl shadow-xl overflow-hidden"
+                  className="absolute z-20 w-full mt-1 rounded-xl border border-white/[0.08] bg-slate-900/95 backdrop-blur-xl shadow-xl overflow-hidden"
                 >
                   {filteredPersons.map(p => (
                     <button
