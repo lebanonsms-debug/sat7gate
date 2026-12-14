@@ -78,6 +78,7 @@ export default function RegisterEntryPage() {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const resultsRef = useRef<HTMLDivElement>(null)
 
+  const searchContainerRef = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const supabase = createClientComponentClient()
 
@@ -118,8 +119,7 @@ export default function RegisterEntryPage() {
   // Click outside to close search results
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (searchInputRef.current && !searchInputRef.current.contains(e.target as Node) &&
-          resultsRef.current && !resultsRef.current.contains(e.target as Node)) {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(e.target as Node)) {
         setShowSearchResults(false)
       }
     }
@@ -313,9 +313,9 @@ export default function RegisterEntryPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Search by name */}
-            <div className="relative">
+            <div ref={searchContainerRef} className="relative">
               <label className="block text-sm font-medium text-slate-300 mb-1">Search Person by Name</label>
-              <div className="relative">
+              <div ref={searchContainerRef} className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-500" />
                 <Input
                   type="text"
@@ -357,7 +357,7 @@ export default function RegisterEntryPage() {
             </div>
 
             {/* OR divider */}
-            <div className="relative">
+            <div ref={searchContainerRef} className="relative">
               <div className="absolute inset-0 flex items-center">
                 <div className="w-full border-t border-white/[0.06]" />
               </div>
