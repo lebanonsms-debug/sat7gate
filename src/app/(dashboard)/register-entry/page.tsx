@@ -9,6 +9,7 @@ import { Select } from '@/components/ui/select'
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card'
 import { VoiceInput } from '@/components/ui/voice-input'
 import { Search, X, ChevronDown } from 'lucide-react'
+import { SearchResults } from '@/components/ui/search-results'
 import type { PersonCategory, Company } from '@/lib/types'
 import { categoryLabel } from '@/lib/categories'
 
@@ -337,25 +338,10 @@ export default function RegisterEntryPage() {
                 )}
               </div>
               {showSearchResults && filteredPersons.length > 0 && (
-                <div
-                  ref={resultsRef}
-                  className="absolute z-20 w-full mt-1 rounded-xl border border-white/[0.08] bg-slate-900/95 backdrop-blur-xl shadow-xl overflow-hidden"
-                >
-                  {filteredPersons.map(p => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className="w-full px-4 py-3 text-left hover:bg-white/[0.05] transition-colors flex items-center justify-between border-b border-white/[0.04] last:border-0"
-                      onClick={() => selectPersonFromSearch(p)}
-                    >
-                      <div>
-                        <p className="text-sm font-medium text-white">{p.full_name}</p>
-                        <p className="text-xs text-slate-400">{categoryLabel(p.person_category)}</p>
-                      </div>
-                      <ChevronDown className="w-4 h-4 text-slate-500" />
-                    </button>
-                  ))}
-                </div>
+                <SearchResults
+                  filteredPersons={filteredPersons}
+                  onSelect={selectPersonFromSearch}
+                />
               )}
             </div>
 
