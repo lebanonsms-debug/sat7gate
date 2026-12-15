@@ -336,24 +336,24 @@ export default function RegisterEntryPage() {
                   </button>
                 )}
               </div>
-              {showSearchResults && filteredPersons.length > 0 && (
-                <div className="absolute z-20 w-full mt-1 rounded-xl border border-slate-700 bg-slate-950 backdrop-blur-xl shadow-xl overflow-hidden">
-                  {filteredPersons.map(p => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      className="w-full px-4 py-3 text-left hover:bg-white/[0.05] transition-colors flex items-center justify-between border-b border-slate-800 last:border-0"
-                      onClick={() => selectPersonFromSearch(p)}
-                    >
-                      <div>
-                        <p className="text-sm font-medium text-white">{p.full_name}</p>
-                        <p className="text-xs text-slate-400">{categoryLabel(p.person_category)}</p>
-                      </div>
-                      <ChevronDown className="w-4 h-4 text-slate-500" />
-                    </button>
-                  ))}
-                </div>
-              )}
+              <div
+                className={`absolute z-20 w-full mt-1 rounded-xl border border-slate-700 bg-slate-950 backdrop-blur-xl shadow-xl overflow-hidden \${showSearchResults && filteredPersons.length > 0 ? '' : 'hidden'}`}
+              >
+                {filteredPersons.map(p => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className="w-full px-4 py-3 text-left hover:bg-white/[0.05] transition-colors flex items-center justify-between border-b border-slate-800 last:border-0"
+                    onClick={() => selectPersonFromSearch(p)}
+                  >
+                    <div>
+                      <p className="text-sm font-medium text-white">{p.full_name}</p>
+                      <p className="text-xs text-slate-400">{categoryLabel(p.person_category)}</p>
+                    </div>
+                    <ChevronDown className="w-4 h-4 text-slate-500" />
+                  </button>
+                ))}
+              </div>
             </div>
 
             {/* OR divider */}
